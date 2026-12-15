@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>YLL Visual</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="three.min.js"></script>
+  <script defer src="studio.js"></script>
+  <script defer src="sensors.js"></script>
+  <script defer src="pi.js"></script>
+  <script defer src="rig.js"></script>
+  <script defer src="simulation.js"></script>
+  <script defer src="viewer.js"></script>
+</head>
+<body>
+  <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="cube" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10"/></symbol>
+    <symbol id="radar" viewBox="0 0 24 24"><path d="M20.7 8.2A9.5 9.5 0 1 1 15.8 3.3M16.9 11a5 5 0 1 1-4-4M12 12l9-9"/><circle cx="12" cy="12" r="1" fill="currentColor"/></symbol>
+    <symbol id="tag" viewBox="0 0 24 24"><path d="M3 4a1 1 0 0 1 1-1h7.5l9.3 9.3a1.5 1.5 0 0 1 0 2.1l-6.4 6.4a1.5 1.5 0 0 1-2.1 0L3 11.5z"/><circle cx="8" cy="8" r="1"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m6 0h6v-6"/></symbol>
+    <symbol id="shrink" viewBox="0 0 24 24"><path d="M3 9h6V3m6 0v6h6M3 15h6v6m6 0v-6h6"/></symbol>
+    <symbol id="cam" viewBox="0 0 24 24"><path d="M2 8a2 2 0 0 1 2-2h3l2-3h6l2 3h3a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="4"/></symbol>
+    <symbol id="processor" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 9h6v6H9zM8 2v3m4-3v3m4-3v3M8 19v3m4-3v3m4-3v3M2 8h3m-3 4h3m-3 4h3m14-8h3m-3 4h3m-3 4h3"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="layers" viewBox="0 0 24 24"><path d="m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5"/></symbol>
+    <symbol id="rotate" viewBox="0 0 24 24"><path d="M7 7.6C3.8 8.5 2 10 2 12c0 2.9 4.5 5.2 10 5.2S22 14.9 22 12c0-2.5-3.6-4.7-9.3-5.1M16 3.5 12.5 7l3.3 3.4"/></symbol>
+    <symbol id="reset" viewBox="0 0 24 24"><path d="M3 4v6h6M3.5 10a8.6 8.6 0 1 1 1.1 7.5"/></symbol>
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+    <symbol id="minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12m0-12L6 18"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="m6 4 13 8-13 8z"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="4.5" d="M8 5v14m8-14v14"/></symbol>
+  </svg>
+  <main>
+    <canvas id="view" aria-label="YLL 3D 모델"></canvas>
+    <svg id="leaders" aria-hidden="true"></svg>
+    <div id="labels"></div>
+    <aside id="detail" class="glass" hidden>
+      <button aria-label="전체 구성으로 돌아가기" class="icon" id="back"><svg><use href="#close"/></svg></button>
+      <div id="spec"></div>
+    </aside>
+    <aside id="monitor" class="glass sim">
+      <h2><svg><use href="#cam"/></svg>카메라 시점<span>640 × 480</span></h2>
+      <canvas id="feed" width="640" height="480"></canvas>
+      <dl>
+        <div class="blue"><dt>영상 검출</dt><dd id="vision"></dd></div>
+        <div class="orange"><dt>LiDAR 반사</dt><dd id="range"></dd></div>
+        <div class="green"><dt>융합 결과</dt><dd id="fusion"></dd></div>
+      </dl>
+    </aside>
+  </main>
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 42 44" fill="none" aria-hidden="true">
+        <path d="M21 1 41 12 21 23 1 12Z" fill="#598eff"/>
+        <path d="m1 12 20 11v9L1 21Z" fill="#2b64f3"/><path d="M41 12 21 23v9l20-11Z" fill="#1744ce"/>
+        <path d="m1 25 20 11 20-11v7L21 43 1 32Z" fill="#2b64f3"/>
+      </svg>
+      <b>YLL</b><span>Visual</span>
+    </div>
+    <nav class="glass" aria-label="보기">
+      <button id="model" aria-pressed="true"><svg><use href="#cube"/></svg>기기 구성</button>
+      <button id="simulate" aria-pressed="false"><svg><use href="#radar"/></svg>탐지 시뮬레이션</button>
+    </nav>
+    <div class="tools">
+      <button id="labelSwitch" class="model" aria-pressed="true"><svg><use href="#tag"/></svg>라벨<i></i></button>
+      <button id="fullscreen" class="glass icon" aria-label="전체 화면"><svg><use href="#expand"/></svg></button>
+    </div>
+  </header>
+  <footer class="glass">
+    <button id="spin" class="model" aria-pressed="false"><svg><use href="#rotate"/></svg>자동 회전</button>
+    <button id="split" class="model" aria-pressed="false"><svg><use href="#layers"/></svg>분해 보기</button>
+    <button id="run" class="sim icon" aria-label="일시 정지"><svg><use href="#pause"/></svg></button>
+    <div id="cases" class="sim">
+      <button aria-pressed="true">평면 교차</button>
+      <button aria-pressed="false">낮은 상자</button>
+      <button aria-pressed="false">시야 밖</button>
+    </div>
+    <div class="line"></div>
+    <div class="zoom">
+      <button id="out" class="icon" aria-label="축소"><svg><use href="#minus"/></svg></button>
+      <output id="percent">100%</output>
+      <button id="in" class="icon" aria-label="확대"><svg><use href="#plus"/></svg></button>
+    </div>
+    <div class="line"></div>
+    <button id="home" class="icon" aria-label="시점 초기화"><svg><use href="#reset"/></svg></button>
+  </footer>
+</body>
+</html>
